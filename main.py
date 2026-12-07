@@ -31,7 +31,8 @@ SELL_PCT = 100
 MAX_HELD = 2
 HOLD = {"action": "hold"}
 
-# Per-asset view: {"closes": [...], "held": bool, "pend": None | (side, t)}.
+# Per-asset view: {"closes": [...], "held": bool, "pend": None | (side, t),
+# "last_t": last close time seen}.
 views = {}
 
 
@@ -50,7 +51,13 @@ def decide(line):
         return HOLD
     if len(open_) > 20 or len(close) > 20:
         return HOLD
-    view = views.setdefault(asset, {"closes": [], "held": False, "pend": None})
+    view = views.setdefault(asset, {"closes": [], "held": False, "pend": None, "last_t": None})
+    # Defensive guard: candles arrive in time order; a line whose close time
+    # does not advance on the previous one for this asset is not a new
+    # candle, so hold instead of appending a duplicate close to the averages.
+    if view["last_t"] is not None and t <= view["last_t"]:
+        return HOLD
+    view["last_t"] = t
     # The order decided on this asset's previous line filled at this candle's
     # open only when this is the very next step.
     pend = view["pend"]
