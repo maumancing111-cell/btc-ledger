@@ -31,6 +31,12 @@ Per asset, all integer arithmetic (sums of pBTC closes, no floats):
 - Otherwise **hold**.
 - A pending order resolves on the next line: a buy then counts as held, a
   sell as not held (fills happen at the next candle's open).
+- Defensive guard (added in revision, verified score-neutral): a line whose
+  close time does not advance on the previous one for the same asset is
+  answered hold and its close is not appended to the averages — a duplicate
+  or out-of-order candle must not pollute the moving averages. On the
+  practice window this never triggers, so the score stays 1.0407 with
+  byte-identical decisions.
 
 ## Why not the obvious alternatives
 
